@@ -47,3 +47,38 @@ def invite(to: str, name: str, company: str, inviter: str, token: str) -> Outgoi
         f"<p>Hola {escape(name)},</p><p>{escape(inviter)} te invitó a <strong>{escape(company)}</strong> en Vence360.</p>{_button(url, 'Aceptar invitación')}<p>La invitación vence en 7 días.</p>",
     )
     return OutgoingEmail([to], f"Invitación a {company} en Vence360", text, html, {"kind": "invite"})
+
+
+def contact_ack(to: str, name: str, kind: str) -> OutgoingEmail:
+    what = "tu solicitud de demostración" if kind == "demo" else "tu mensaje"
+    text = (
+        f"Hola {name},\n\nRecibimos {what}. Una persona del equipo de Vence360 te escribirá a este correo "
+        "para coordinar los siguientes pasos.\n\nSi no hiciste esta solicitud, puedes ignorar este mensaje."
+    )
+    html = _wrap(
+        "Recibimos tu solicitud",
+        f"<p>Hola {escape(name)},</p><p>Recibimos {what}. Una persona del equipo de Vence360 te escribirá a este "
+        "correo para coordinar los siguientes pasos.</p><p>Si no hiciste esta solicitud, puedes ignorar este mensaje.</p>",
+    )
+    return OutgoingEmail([to], "Recibimos tu solicitud en Vence360", text, html, {"kind": "contact_ack"})
+
+
+def contact_sales(to: str, req) -> OutgoingEmail:  # req: ContactRequest
+    label = "Solicitud de demostración" if req.kind == "demo" else "Mensaje de contacto"
+    fields = [
+        ("Nombre", req.name),
+        ("Empresa", req.company),
+        ("Correo", req.email),
+        ("Teléfono", req.phone or "-"),
+        ("Sector", req.sector or "-"),
+        ("Tamaño", req.company_size or "-"),
+        ("Mensaje", req.message or "-"),
+    ]
+    text = f"{label} recibida en la landing.\n\n" + "\n".join(f"{k}: {v}" for k, v in fields)
+    rows = "".join(
+        f"<tr><td style='padding:4px 8px;color:#6b7280'>{escape(k)}</td><td style='padding:4px 8px'>{escape(str(v))}</td></tr>"
+        for k, v in fields
+    )
+    url = f"{get_settings().frontend_url}/app/admin/solicitudes"
+    html = _wrap(label, f"<table>{rows}</table>{_button(url, 'Ver solicitudes')}")
+    return OutgoingEmail([to], f"{label}: {req.company}", text, html, {"kind": "contact_sales"})

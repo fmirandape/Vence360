@@ -308,10 +308,21 @@ def resend_verification(db: Session, user: User, meta: RequestMeta) -> list[Outg
     return [email_templates.verify_email(user.email, user.full_name, raw)]
 
 
+def _only_demo_member(db: Session, user: User) -> bool:
+    """Las cuentas de la organización de demostración no reciben correos reales."""
+    set_user_context(db, user.id)
+    flags = db.scalars(
+        select(Tenant.is_demo)
+        .join(TenantMembership, TenantMembership.tenant_id == Tenant.id)
+        .where(TenantMembership.user_id == user.id, TenantMembership.status == "active")
+    ).all()
+    return bool(flags) and all(flags)
+
+
 def forgot_password(db: Session, email: str, meta: RequestMeta) -> list[OutgoingEmail]:
     """Siempre responde igual para no revelar si el correo existe."""
     user = get_user_by_email(db, email)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or _only_demo_member(db, user):
         return []
     raw = _new_token(db, user, "password_reset", timedelta(minutes=get_settings().password_reset_minutes), meta=meta)
     membership = default_membership(db, user)

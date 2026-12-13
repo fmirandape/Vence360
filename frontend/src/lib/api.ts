@@ -128,7 +128,7 @@ export type Me = {
   full_name: string;
   is_superadmin: boolean;
   email_verified: boolean;
-  memberships: { tenant_id: string; tenant_name: string; role: string; permissions: string[] }[];
+  memberships: { tenant_id: string; tenant_name: string; is_demo?: boolean; role: string; permissions: string[] }[];
 };
 
 export type Plan = {
@@ -322,3 +322,19 @@ export type AuditItem = {
   correlation_id: string | null;
   created_at: string;
 };
+
+export type ContactRequest = {
+  id: string;
+  kind: "demo" | "contacto";
+  name: string;
+  company: string;
+  email: string;
+  phone: string | null;
+  sector: string | null;
+  company_size: string | null;
+  message: string | null;
+  status: "nuevo" | "contactado" | "descartado";
+  privacy_version: string;
+  created_at: string;
+};
+export type ContactPage = { items: ContactRequest[]; total: number; new_count: number };

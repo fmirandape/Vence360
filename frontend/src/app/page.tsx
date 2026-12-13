@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { ContactForm } from "@/components/landing/contact-form";
 import { PlansSection } from "@/components/landing/plans";
 import { Logo } from "@/components/logo";
 import { buttonVariants } from "@/components/ui/button";
@@ -65,6 +66,7 @@ export default function Landing() {
             <a href="#sectores" className="hover:text-slate-900">Sectores</a>
             <a href="#planes" className="hover:text-slate-900">Planes</a>
             <a href="#preguntas" className="hover:text-slate-900">Preguntas</a>
+            <a href="#demo" className="hover:text-slate-900">Contacto</a>
           </div>
           <div className="flex items-center gap-2">
             <Link href="/ingresar" className={buttonVariants({ variant: "ghost", size: "sm" })}>Iniciar sesión</Link>
@@ -95,7 +97,7 @@ export default function Landing() {
               </div>
               <p className="mt-4 text-sm text-slate-400">Sin tarjeta de crédito. Configuración en minutos.</p>
             </div>
-            <div id="demo" className="rounded-2xl bg-white p-5 text-slate-900 shadow-2xl ring-1 ring-white/10">
+            <div className="rounded-2xl bg-white p-5 text-slate-900 shadow-2xl ring-1 ring-white/10">
               <div className="mb-4 flex items-center justify-between">
                 <p className="font-semibold">Próximos vencimientos</p>
                 <span className="text-xs text-slate-500">Ejemplo ilustrativo</span>
@@ -177,6 +179,26 @@ export default function Landing() {
                 <p className="mt-2 pl-5 text-slate-600 dark:text-slate-300">{f.a}</p>
               </details>
             ))}
+          </div>
+        </section>
+
+        <section id="demo" className="scroll-mt-20 border-t border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-navy-950">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 md:grid-cols-5">
+            <div className="md:col-span-2">
+              <h2 className="text-3xl font-bold tracking-tight text-navy-900 dark:text-white">Solicita una demostración</h2>
+              <p className="mt-3 text-slate-600 dark:text-slate-300">
+                Cuéntanos qué vencimientos manejas hoy y te mostramos cómo quedarían en Vence360. También puedes escribirnos
+                si tienes una pregunta.
+              </p>
+              <ul className="mt-6 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+                <li>• Te escribimos al correo que nos indiques.</li>
+                <li>• Usamos tus datos solo para atender esta solicitud.</li>
+                <li>• Si prefieres probar por tu cuenta, el plan Free no pide tarjeta.</li>
+              </ul>
+            </div>
+            <div className="md:col-span-3">
+              <ContactForm />
+            </div>
           </div>
         </section>
 

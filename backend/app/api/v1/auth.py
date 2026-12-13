@@ -127,7 +127,7 @@ def accept_invite(data: AcceptInviteRequest, db: Session = Depends(get_db), meta
 def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     set_user_context(db, user.id)
     rows = db.execute(
-        select(TenantMembership, Tenant.name)
+        select(TenantMembership, Tenant.name, Tenant.is_demo)
         .join(Tenant, Tenant.id == TenantMembership.tenant_id)
         .where(TenantMembership.user_id == user.id, TenantMembership.status == "active", Tenant.status == "active")
         .order_by(TenantMembership.created_at)
@@ -141,7 +141,13 @@ def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
         email_verified=user.email_verified_at is not None,
         last_login_at=user.last_login_at,
         memberships=[
-            MembershipOut(tenant_id=m.tenant_id, tenant_name=name, role=m.role, permissions=permissions_for(m.role))
-            for m, name in rows
+            MembershipOut(
+                tenant_id=m.tenant_id,
+                tenant_name=name,
+                is_demo=bool(is_demo),
+                role=m.role,
+                permissions=permissions_for(m.role),
+            )
+            for m, name, is_demo in rows
         ],
     )

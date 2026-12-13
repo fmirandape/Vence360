@@ -1,7 +1,7 @@
 import uuid
 from datetime import time
 
-from sqlalchemy import ARRAY, ForeignKey, Integer, String, Time
+from sqlalchemy import ARRAY, Boolean, ForeignKey, Integer, String, Time, false
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -23,6 +23,8 @@ class Tenant(UUIDPk, Timestamps, Base):
     status: Mapped[str] = mapped_column(String(20), default="active")
     brand_color: Mapped[str | None] = mapped_column(String(7))
     logo_url: Mapped[str | None] = mapped_column(String(500))
+    # Entorno de demostración: datos ficticios; no se envían correos ni invitaciones
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     settings: Mapped["TenantSettings"] = relationship(back_populates="tenant", uselist=False, lazy="raise")
 

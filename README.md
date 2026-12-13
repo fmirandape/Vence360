@@ -4,7 +4,7 @@
 
 SaaS B2B multiempresa para registrar, controlar y notificar con anticipación los vencimientos de una organización: contratos, licencias, pólizas, certificaciones, permisos, mantenimientos, obligaciones tributarias, dominios y certificados SSL. Mercado inicial: Colombia (COP, `America/Bogota`).
 
-**Estado:** Fase 1 (MVP) en construcción. Etapas 1 a 3 terminadas: infraestructura, autenticación, multi-tenant con Row Level Security, RBAC, registro, usuarios, auditoría base, landing, catálogos y obligaciones. Ver [docs/PROGRESS.md](docs/PROGRESS.md).
+**Estado:** Fase 1 (MVP) completa en código: etapas 0 a 7 (infraestructura, autenticación, multi-tenant con Row Level Security, RBAC, obligaciones, motor de vencimientos y alertas, renovaciones, tablero, calendario, importación desde Excel, auditoría, landing con formulario de demo y datos de demostración). Antes de abrirlo a clientes revisa [docs/PRODUCTION_CHECKLIST.md](docs/PRODUCTION_CHECKLIST.md). Avance en [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Arranque rápido
 
@@ -24,6 +24,21 @@ docker compose up -d --build
 | Salud / disponibilidad | http://localhost/api/v1/health · http://localhost/api/v1/ready |
 
 Crea una cuenta en http://localhost/registro. El correo de verificación llega a Mailpit; en desarrollo ningún correo sale a internet.
+
+### Datos de demostración
+
+Para explorar la aplicación con datos ficticios, carga la organización "Empresa Demo SAS" (50 obligaciones, 3 sedes, 4 usuarios, renovaciones y comentarios):
+
+```bash
+docker compose exec backend python -m app.cli.seed_demo           # idempotente
+docker compose exec backend python -m app.cli.seed_demo --reset   # borra solo la demo y la recrea
+```
+
+La contraseña de las cuentas se toma de `DEMO_PASSWORD` (en `.env` o con `-e DEMO_PASSWORD=...`); si está vacía se genera una y se imprime una vez. Cuentas: `admin@`, `gestion@`, `consulta@` y `auditoria@empresademo.example` (dominio reservado que no recibe correo). La organización demo no envía correos ni invitaciones; los avisos se ven solo dentro de la app.
+
+### Solicitudes de demostración
+
+El formulario de la landing (`/#demo`) guarda cada solicitud, envía un acuse al solicitante y, si `SALES_EMAIL` está definido, un aviso a ese buzón (en desarrollo, todo llega a Mailpit). El superadministrador las ve en **Solicitudes** (`/app/admin/solicitudes`).
 
 ## Arquitectura
 
