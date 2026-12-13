@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0] - 2026-12-13
+
+### Añadido
+- Importación de obligaciones desde Excel o CSV con plantilla, vista previa por fila, duplicados e importación parcial.
+- Pantalla de auditoría con filtros, detalle antes/después y exportación CSV.
+
 ## [0.5.0] - 2026-12-13
 
 ### Añadido

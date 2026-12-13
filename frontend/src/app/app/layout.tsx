@@ -3,7 +3,7 @@
 import {
   Menu,
   X,
-  Bell, BarChart3, CalendarDays, CreditCard, FileText, HelpCircle, Home, ListChecks, LogOut, RefreshCcw, Settings, Users,
+  Bell, BarChart3, ShieldCheck, CalendarDays, CreditCard, FileText, HelpCircle, Home, ListChecks, LogOut, RefreshCcw, Settings, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -24,6 +24,7 @@ const NAV = [
   { href: "/app/notificaciones", label: "Notificaciones", icon: Bell, ready: true },
   { href: "/app/reportes", label: "Reportes", icon: BarChart3, ready: false },
   { href: "/app/usuarios", label: "Usuarios", icon: Users, ready: true },
+  { href: "/app/auditoria", label: "Auditoría", icon: ShieldCheck, ready: true, perm: "audit:read" },
   { href: "/app/configuracion", label: "Configuración", icon: Settings, ready: true },
   { href: "/app/suscripcion", label: "Suscripción", icon: CreditCard, ready: false },
   { href: "/app/ayuda", label: "Ayuda", icon: HelpCircle, ready: false },
@@ -34,9 +35,10 @@ function isActive(pathname: string, href: string) {
 }
 
 function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  const { can } = useSession();
   return (
         <nav className="flex-1 space-y-0.5 px-3 py-2" aria-label="Menú principal">
-          {NAV.map(({ href, label, icon: Icon, ready }) =>
+          {NAV.filter((n) => !n.perm || can(n.perm)).map(({ href, label, icon: Icon, ready }) =>
             ready ? (
               <Link
                 key={href}

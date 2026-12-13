@@ -83,7 +83,7 @@ export async function api<T>(path: string, init: RequestInit & { auth?: boolean 
 
   const doFetch = () => {
     const headers = new Headers(rest.headers);
-    if (rest.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    if (rest.body && !(rest.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
     if (auth && accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
     const tenant = typeof window !== "undefined" ? localStorage.getItem(TENANT_KEY) : null;
     if (auth && tenant) headers.set("X-Tenant-ID", tenant);
@@ -283,4 +283,42 @@ export type Dashboard = {
   renewals_cost_last_30_cop: string;
   upcoming: CalendarItem[];
   overdue: CalendarItem[];
+};
+
+export type ImportRow = {
+  row: number;
+  status: "valid" | "error" | "duplicate" | "imported";
+  errors: string[];
+  name: string | null;
+  due_date: string | null;
+  category: string | null;
+  obligation_id?: string | null;
+};
+export type ImportJob = {
+  id: string;
+  filename: string;
+  status: "preview" | "completed" | "canceled";
+  total_rows: number;
+  valid_rows: number;
+  error_rows: number;
+  duplicate_rows: number;
+  imported_rows: number;
+  created_at: string;
+  completed_at: string | null;
+};
+export type ImportPreview = ImportJob & { rows: ImportRow[]; plan_limit: number; active_obligations: number };
+export type AuditItem = {
+  id: string;
+  user_id: string | null;
+  user_name: string | null;
+  user_email: string | null;
+  action: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  result: string;
+  ip: string | null;
+  correlation_id: string | null;
+  created_at: string;
 };
