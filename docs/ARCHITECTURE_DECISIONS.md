@@ -1,0 +1,51 @@
+# Registro de decisiones de arquitectura (ADR)
+
+Formato: contexto, decisión, consecuencias. Estado: Aceptada salvo que se indique.
+
+## ADR-001: Monolito modular
+
+* **Contexto:** MVP con equipo pequeño y necesidad de validar mercado rápido.
+* **Decisión:** un backend FastAPI con módulos internos y un frontend Next.js; tareas asíncronas en Celery dentro del mismo código.
+* **Consecuencias:** despliegue y depuración simples. Los módulos se comunican por servicios para poder separarlos más adelante si la carga lo justifica.
+
+## ADR-002: Multi-tenant con esquema compartido y Row Level Security
+
+* **Contexto:** se requieren 1.000 organizaciones iniciales con costo bajo y aislamiento fuerte.
+* **Decisión:** una base de datos y un esquema compartidos con `tenant_id`. Doble barrera: filtro obligatorio en servicios y RLS con `FORCE` usando `SET LOCAL app.current_tenant_id`. La aplicación se conecta con un rol sin privilegios de dueño (`vence360_app`); Alembic usa el rol dueño.
+* **Alternativas descartadas:** base de datos por tenant (costosa de operar) y esquema por tenant (migraciones lentas con cientos de esquemas).
+* **Consecuencias:** cada transacción debe fijar el tenant; las pruebas de aislamiento se ejecutan con el rol de aplicación para que RLS se ejerza de verdad.
+
+## ADR-003: Fechas de vencimiento como `date` en la zona horaria del tenant
+
+* **Contexto:** un vencimiento es un día calendario, no un instante.
+* **Decisión:** `due_date` es `date`. "Hoy" se calcula en la zona horaria del tenant (`America/Bogota` por defecto). Las periodicidades usan aritmética de meses con ajuste al último día del mes (31 ene + 1 mes = 28 o 29 feb). No se mueven fechas por fines de semana o festivos salvo regla explícita.
+
+## ADR-004: Autenticación propia en el MVP, preparada para OIDC
+
+* **Contexto:** el prompt pide un proveedor compatible con OAuth 2.0 y OIDC. Un servidor Keycloak añade cerca de 1 GB de RAM, operación y curva de aprendizaje al MVP.
+* **Decisión:** autenticación propia con Argon2id, JWT de acceso de 15 minutos firmado con HS256 y refresh tokens opacos rotativos guardados como hash. Los tokens llevan claims estándar (`sub`, `iat`, `exp`, `jti`, `type`). La capa `security/` aísla la emisión y validación para sustituirla por un proveedor OIDC (Keycloak, Authentik, Auth0, Entra ID) en Fase 2 sin cambiar los endpoints de negocio.
+* **Consecuencias:** MFA y SSO quedan para Fase 2.
+
+## ADR-005: RBAC con roles de sistema y permisos en código
+
+* **Contexto:** el prompt lista tablas `roles`, `permissions`, `user_roles`, `role_permissions` y `tenant_memberships`, que se solapan.
+* **Decisión:** el MVP usa cinco roles fijos. `is_superadmin` vive en `users`; los roles de empresa (`admin`, `gestor`, `consulta`, `auditor`) viven en `tenant_memberships.role`. La matriz rol → permisos está en `app/security/rbac.py` y se prueba. Las tablas de roles personalizados se añaden en Fase 2 si los clientes lo piden.
+* **Consecuencias:** menos tablas y consultas; un usuario puede pertenecer a varias organizaciones con distinto rol.
+
+## ADR-006: Tokens Bearer en el frontend
+
+* **Decisión:** el frontend guarda el token de acceso en memoria y el refresh token en `localStorage` durante el MVP, con CSP estricta en Nginx. Se evaluará migrar a cookie `HttpOnly` + `SameSite=Strict` con token CSRF antes de producción.
+* **Consecuencias:** sin CSRF clásico; el riesgo XSS se mitiga con React, CSP y sanitización. Revisión pendiente en el checklist de producción.
+
+## ADR-007: Correo detrás de un adaptador; Mailpit en desarrollo
+
+* **Decisión:** interfaz `EmailSender` con implementación SMTP. En desarrollo apunta a Mailpit (bandeja web en `http://localhost:8025`), así nunca se envían correos reales desde local o demo.
+
+## ADR-008: Componentes UI al estilo shadcn sin CLI
+
+* **Contexto:** el CLI de shadcn descarga componentes desde su registro en tiempo de instalación.
+* **Decisión:** los componentes base (Button, Input, Card, Label, Badge) se escriben en `frontend/src/components/ui` siguiendo la convención de shadcn/ui (Tailwind + `cva`), de modo que más adelante se puedan añadir componentes con el CLI sin conflicto.
+
+## ADR-009: Imágenes de Docker oficiales
+
+* **Decisión:** `postgres:16-alpine`, `redis:7-alpine`, `python:3.12-slim`, `node:22-alpine`, `nginx:1.27-alpine` y `axllent/mailpit`. Versiones fijadas por etiqueta mayor; se fijarán por digest antes de producción.

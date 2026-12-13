@@ -1,0 +1,131 @@
+/**
+ * Cliente de la API de Vence360.
+ * El token de acceso vive en memoria; el refresh token en localStorage (ver ADR-006).
+ */
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
+const REFRESH_KEY = "v360.refresh";
+const TENANT_KEY = "v360.tenant";
+
+let accessToken: string | null = null;
+
+export type TokenPair = { access_token: string; refresh_token: string; expires_in: number };
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+export function saveSession(tokens: TokenPair) {
+  accessToken = tokens.access_token;
+  localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
+}
+
+export function clearSession() {
+  accessToken = null;
+  localStorage.removeItem(REFRESH_KEY);
+  localStorage.removeItem(TENANT_KEY);
+}
+
+export function hasSession() {
+  return typeof window !== "undefined" && !!localStorage.getItem(REFRESH_KEY);
+}
+
+export function setActiveTenant(id: string) {
+  localStorage.setItem(TENANT_KEY, id);
+}
+
+let refreshing: Promise<boolean> | null = null;
+
+async function refreshSession(): Promise<boolean> {
+  const refresh = localStorage.getItem(REFRESH_KEY);
+  if (!refresh) return false;
+  refreshing ??= (async () => {
+    try {
+      const r = await fetch(`${API}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refresh }),
+      });
+      if (!r.ok) {
+        clearSession();
+        return false;
+      }
+      saveSession(await r.json());
+      return true;
+    } finally {
+      setTimeout(() => (refreshing = null), 0);
+    }
+  })();
+  return refreshing;
+}
+
+export async function api<T>(path: string, init: RequestInit & { auth?: boolean } = {}): Promise<T> {
+  const { auth = true, ...rest } = init;
+  if (auth && !accessToken) await refreshSession();
+
+  const doFetch = () => {
+    const headers = new Headers(rest.headers);
+    if (rest.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    if (auth && accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    const tenant = typeof window !== "undefined" ? localStorage.getItem(TENANT_KEY) : null;
+    if (auth && tenant) headers.set("X-Tenant-ID", tenant);
+    return fetch(`${API}${path}`, { ...rest, headers });
+  };
+
+  let res = await doFetch();
+  if (res.status === 401 && auth && (await refreshSession())) res = await doFetch();
+
+  if (!res.ok) {
+    let body: { error?: { code?: string; message?: string; details?: unknown } } = {};
+    try {
+      body = await res.json();
+    } catch {
+      /* respuesta sin JSON */
+    }
+    throw new ApiError(
+      res.status,
+      body.error?.code ?? "http_error",
+      body.error?.message ?? "No pudimos completar la solicitud. Intenta de nuevo.",
+      body.error?.details,
+    );
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+/** Convierte errores de validación del backend en un mapa campo → mensaje. */
+export function fieldErrors(err: unknown): Record<string, string> {
+  if (!(err instanceof ApiError) || !Array.isArray(err.details)) return {};
+  const out: Record<string, string> = {};
+  for (const d of err.details as { loc: string[]; msg: string }[]) {
+    const field = d.loc[d.loc.length - 1];
+    out[field] = d.msg.replace(/^Value error, /, "");
+  }
+  return out;
+}
+
+export type Me = {
+  id: string;
+  email: string;
+  full_name: string;
+  is_superadmin: boolean;
+  email_verified: boolean;
+  memberships: { tenant_id: string; tenant_name: string; role: string; permissions: string[] }[];
+};
+
+export type Plan = {
+  code: string;
+  name: string;
+  price_monthly: string;
+  price_yearly: string;
+  max_obligations: number;
+  max_users: number;
+  features: Record<string, unknown>;
+};
