@@ -66,3 +66,13 @@ Formato: contexto, decisión, consecuencias. Estado: Aceptada salvo que se indiq
 * **Destinatarios:** el responsable si es miembro activo; si no hay, los administradores. Desde el umbral crítico se escala también al suplente (asunto con `[Escalamiento]`).
 * **Canales:** la notificación interna queda disponible al instante; el correo pasa por la cola, se envía dentro del horario de la organización (zona horaria propia) y se reintenta con espera exponencial (2, 4, 8, 16 minutos) hasta 5 intentos; luego queda como fallido. Cada intento queda en `notification_logs` (solo inserción). Si la obligación cambió antes del envío (renovada, archivada, eliminada o con nueva fecha), el aviso se omite.
 * **Consecuencias:** las reglas y plantillas configurables (`notification_rules`, `notification_templates` del modelo de datos) se simplifican en el MVP a los días de aviso por organización y obligación y a una plantilla fija en código. WhatsApp y SMS quedan para la Fase 2 con integraciones oficiales.
+
+## ADR-013: Renovación sobre la misma obligación
+
+* **Decisión:** renovar no crea una obligación nueva: se inserta un registro en `obligation_renewals` (fecha anterior, nueva, fecha de renovación, costo real, referencia, proveedor y observaciones) y la obligación pasa a la nueva fecha. El historial de estados registra "Renovación: fecha anterior → nueva". La nueva fecha se sugiere con la periodicidad sobre el día original (31-ene → 28-feb → 31-mar); las obligaciones de única vez exigen la fecha a mano.
+* **Consecuencias:** los avisos pendientes de la fecha anterior se omiten en la entrega y el motor genera los hitos de la nueva fecha. `obligation_renewals` es de solo inserción para la aplicación (REVOKE explícito, porque los privilegios por defecto del esquema conceden UPDATE y DELETE). El estado "renovada" del modelo de datos no se usa: la obligación sigue activa con su nuevo vencimiento.
+
+## ADR-014: Límites de solicitudes por tipo de endpoint
+
+* **Contexto:** cada recarga de página usa `/auth/refresh` y `/auth/me`. Con el límite estricto de autenticación, una oficina que comparte IP podía quedar sin sesión (lo detectaron las pruebas E2E en paralelo).
+* **Decisión:** en Nginx, `/auth/me`, `/auth/refresh` y `/auth/logout` usan el límite general de la API (30 r/s, ráfaga 80); el resto de `/auth/` (login, registro, recuperación, invitaciones) conserva el estricto (5 r/s, ráfaga 10). Nginx responde 429. En el backend, el refresh tiene su propio límite (120 por minuto e IP; el token es opaco de 256 bits) y el resto de autenticación sigue en 20. El frontend reintenta el refresh ante un 429 y solo cierra la sesión si el servidor rechaza el token.

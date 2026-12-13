@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.0] - 2026-12-13
+
+### Añadido
+- Renovaciones con fecha sugerida por periodicidad, costo real y referencia; historial por obligación y general.
+- Tablero con indicadores, vencimientos por mes, próximos vencimientos, vencidas y conteo por categoría.
+- Calendario mensual y vista de lista.
+
+### Cambiado
+- Límites de solicitudes: `/auth/me`, `/auth/refresh` y `/auth/logout` usan el límite general; el frontend no cierra la sesión ante un límite temporal.
+
 ## [0.4.0] - 2026-12-13
 
 ### Añadido

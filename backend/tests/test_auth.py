@@ -141,3 +141,14 @@ def test_auth_rate_limit(client):
         for i in range(25)
     ]
     assert 429 in codes
+
+
+def test_refresh_has_its_own_higher_limit(client):
+    """Recargar la página usa el refresh: 30 seguidos desde una IP no deben cerrar la sesión."""
+    tokens = register(client)
+    for _ in range(30):
+        r = client.post("/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+        assert r.status_code == 200, r.text
+        tokens = r.json()
+    codes = [client.post("/api/v1/auth/refresh", json={"refresh_token": "x" * 43}).status_code for _ in range(100)]
+    assert 429 in codes  # sigue habiendo un tope

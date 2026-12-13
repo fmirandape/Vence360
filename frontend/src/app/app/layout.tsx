@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/app", label: "Inicio", icon: Home, ready: true },
   { href: "/app/obligaciones", label: "Obligaciones", icon: ListChecks, ready: true },
-  { href: "/app/calendario", label: "Calendario", icon: CalendarDays, ready: false },
-  { href: "/app/renovaciones", label: "Renovaciones", icon: RefreshCcw, ready: false },
+  { href: "/app/calendario", label: "Calendario", icon: CalendarDays, ready: true },
+  { href: "/app/renovaciones", label: "Renovaciones", icon: RefreshCcw, ready: true },
   { href: "/app/documentos", label: "Documentos", icon: FileText, ready: false },
   { href: "/app/notificaciones", label: "Notificaciones", icon: Bell, ready: true },
   { href: "/app/reportes", label: "Reportes", icon: BarChart3, ready: false },

@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     login_lock_minutes: int = 15
     rate_limit_backend: str = "redis"  # redis|memory
     auth_rate_limit_per_minute: int = 20
+    # El refresh exige un token opaco de 256 bits (no es adivinable); cada recarga de página lo usa,
+    # así que su límite es mayor para no cerrar sesiones de oficinas que comparten IP.
+    refresh_rate_limit_per_minute: int = 120
 
     email_backend: str = "smtp"  # smtp|memory|console
     smtp_host: str = "mailpit"

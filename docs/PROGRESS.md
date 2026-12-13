@@ -80,3 +80,24 @@ Etapa 4: motor de vencimientos diario (Celery Beat), periodicidades y alertas po
 
 ### Próximos pasos
 Etapa 5: renovaciones (con la siguiente fecha según periodicidad), dashboard con indicadores y calendario.
+
+## Etapa 5: renovaciones, dashboard y calendario (2026-12-13) ✔
+
+### Funcionalidades implementadas
+- Renovaciones (ADR-013): registro con nueva fecha sugerida por periodicidad (respeta fin de mes y el día original), fecha de renovación, costo real, referencia, proveedor y observaciones. Conserva el vencimiento anterior, recalcula estado y alertas, queda en el historial y en la auditoría. Solo administrador y gestor.
+- Pantalla de Renovaciones: obligaciones por renovar (próximas, en alerta, críticas y vencidas) e historial con filtro por fechas y costo total.
+- Tablero en Inicio: activas, vencen en 30 días, vencidas, en riesgo a tu cargo, sin responsable, valor estimado que vence en 90 días, renovaciones y su costo en 30 días; estado de las obligaciones, vencimientos por mes (12 meses, Recharts), próximos vencimientos, vencidas sin renovar y conteo por categoría.
+- Calendario mensual (lunes primero) y vista de lista, con filtro "Solo las mías"; en móvil abre en lista.
+- Ajuste de límites de solicitudes para que recargar páginas no cierre la sesión (ADR-014).
+
+### Pruebas ejecutadas y resultados reales
+- `pytest`: 103 pasadas (10 nuevas: renovación con sugerencia, ancla de fin de mes, validaciones, permisos, aislamiento, solo inserción a nivel de base de datos, omisión de avisos de la fecha anterior, indicadores del tablero, aislamiento del tablero y del calendario, rango y filtros del calendario, límite propio del refresh).
+- `ruff`, `tsc` y `next build` sin errores. Playwright: 14 pasadas (nueva: tablero, calendario y renovación de una obligación anual, en escritorio y móvil), en dos corridas seguidas.
+- Docker: migración 0004 aplicada; capturas del tablero y del calendario con la Empresa Demo.
+
+### Pendientes conocidos
+- El límite de registros por IP (20 por minuto) hace fallar las pruebas E2E si se corren varias veces seguidas en menos de un minuto; en CI corren una sola vez.
+- Exportar el calendario a iCal y reportes descargables quedan para después del MVP.
+
+### Próximos pasos
+Etapa 6: importación desde Excel con validación previa y pantalla de auditoría.

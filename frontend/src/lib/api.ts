@@ -48,13 +48,21 @@ async function refreshSession(): Promise<boolean> {
   if (!refresh) return false;
   refreshing ??= (async () => {
     try {
-      const r = await fetch(`${API}/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: refresh }),
-      });
+      const call = () =>
+        fetch(`${API}/auth/refresh`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: refresh }),
+        });
+      let r = await call();
+      // Límite de solicitudes alcanzado: reintenta un par de veces antes de rendirse
+      for (let i = 0; i < 2 && r.status === 429; i++) {
+        await new Promise((ok) => setTimeout(ok, 1500 * (i + 1)));
+        r = await call();
+      }
       if (!r.ok) {
-        clearSession();
+        // Solo un refresh rechazado (401/400) cierra la sesión; un 429 o un 5xx es temporal
+        if (r.status === 401 || r.status === 400) clearSession();
         return false;
       }
       saveSession(await r.json());
@@ -68,7 +76,10 @@ async function refreshSession(): Promise<boolean> {
 
 export async function api<T>(path: string, init: RequestInit & { auth?: boolean } = {}): Promise<T> {
   const { auth = true, ...rest } = init;
-  if (auth && !accessToken) await refreshSession();
+  if (auth && !accessToken && !(await refreshSession()) && hasSession()) {
+    // El refresh falló por un motivo temporal (límite o red): no se cierra la sesión
+    throw new ApiError(503, "session_unavailable", "No pudimos validar tu sesión. Intenta de nuevo en unos segundos.");
+  }
 
   const doFetch = () => {
     const headers = new Headers(rest.headers);
@@ -230,3 +241,46 @@ export type EngineStatus = {
 export function notifyUnreadChanged(unread: number) {
   window.dispatchEvent(new CustomEvent("v360:unread", { detail: unread }));
 }
+
+export type Renewal = {
+  id: string;
+  obligation_id: string;
+  previous_due_date: string;
+  new_due_date: string;
+  renewed_on: string;
+  actual_cost: string | null;
+  currency: string;
+  provider: string | null;
+  reference: string | null;
+  notes: string | null;
+  renewed_by: PersonRef | null;
+  created_at: string;
+};
+export type RenewalListItem = Renewal & { obligation_name: string; category: Ref };
+export type RenewalPage = Page<RenewalListItem> & { total_cost_cop: string };
+export type CalendarItem = {
+  id: string;
+  name: string;
+  due_date: string;
+  days_remaining: number;
+  status: "vigente" | "proximo" | "alerta" | "critico" | "vencido" | "inactivo";
+  criticality: string;
+  category: Ref;
+  owner_name: string | null;
+};
+export type Dashboard = {
+  today: string;
+  total_active: number;
+  by_status: Record<string, number>;
+  by_criticality: Record<string, number>;
+  by_category: { id: string; name: string; total: number; at_risk: number }[];
+  next_12_months: { month: string; total: number }[];
+  due_next_30: number;
+  unassigned: number;
+  mine_at_risk: number;
+  value_due_90_cop: string;
+  renewals_last_30: number;
+  renewals_cost_last_30_cop: string;
+  upcoming: CalendarItem[];
+  overdue: CalendarItem[];
+};
