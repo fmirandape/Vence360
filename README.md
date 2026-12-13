@@ -4,7 +4,7 @@
 
 SaaS B2B multiempresa para registrar, controlar y notificar con anticipación los vencimientos de una organización: contratos, licencias, pólizas, certificaciones, permisos, mantenimientos, obligaciones tributarias, dominios y certificados SSL. Mercado inicial: Colombia (COP, `America/Bogota`).
 
-**Estado:** Fase 1 (MVP) en construcción. Etapas 1 y 2 terminadas: infraestructura, autenticación, multi-tenant con Row Level Security, RBAC, registro de organizaciones, usuarios, auditoría base y landing. Ver [docs/PROGRESS.md](docs/PROGRESS.md).
+**Estado:** Fase 1 (MVP) en construcción. Etapas 1 a 3 terminadas: infraestructura, autenticación, multi-tenant con Row Level Security, RBAC, registro, usuarios, auditoría base, landing, catálogos y obligaciones. Ver [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Arranque rápido
 

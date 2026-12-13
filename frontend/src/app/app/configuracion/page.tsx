@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { CatalogManager } from "@/components/app/catalog-manager";
 import { useSession } from "@/components/app/session";
 import { Alert } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ export default function SettingsPage() {
   if (!s) return <p className="text-sm text-slate-500">Cargando…</p>;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight text-navy-900 dark:text-white">Configuración de alertas</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-navy-900 dark:text-white">Configuración</h1>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <Card>
         <CardHeader><CardTitle>Umbrales del semáforo</CardTitle></CardHeader>
@@ -72,6 +73,10 @@ export default function SettingsPage() {
           </form>
         </CardContent>
       </Card>
+      <h2 className="pt-4 text-xl font-semibold text-navy-900 dark:text-white">Catálogos</h2>
+      <CatalogManager kind="locations" title="Sedes" singular="sede" editable={can("catalog:manage")} />
+      <CatalogManager kind="departments" title="Áreas" singular="área" editable={can("catalog:manage")} />
+      <CatalogManager kind="categories" title="Categorías" singular="categoría" editable={can("catalog:manage")} />
     </div>
   );
 }

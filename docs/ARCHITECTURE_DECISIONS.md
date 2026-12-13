@@ -49,3 +49,12 @@ Formato: contexto, decisión, consecuencias. Estado: Aceptada salvo que se indiq
 ## ADR-009: Imágenes de Docker oficiales
 
 * **Decisión:** `postgres:16-alpine`, `redis:7-alpine`, `python:3.12-slim`, `node:22-alpine`, `nginx:1.27-alpine` y `axllent/mailpit`. Versiones fijadas por etiqueta mayor; se fijarán por digest antes de producción.
+
+## ADR-010: Validar referencias entre tablas contra la organización
+
+* **Contexto:** las comprobaciones de claves foráneas de PostgreSQL no aplican RLS, así que una obligación podría apuntar al UUID de una categoría o una sede de otra organización.
+* **Decisión:** el servicio valida cada referencia (categoría, sede, área, responsable y suplente) con una consulta filtrada por tenant antes de guardar, y responde 422 si no pertenece a la organización o está inactiva. Hay pruebas para este caso.
+
+## ADR-011: Estado persistido y recalculado
+
+* **Decisión:** `obligations.status` se guarda para filtrar e indexar rápido. Se recalcula al crear o editar y, desde la etapa 4, cada día con Celery Beat en la zona horaria de cada organización. `lifecycle` (activa, archivada, cancelada) es independiente del estado de vencimiento; una obligación no activa queda como "inactivo".
