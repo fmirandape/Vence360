@@ -168,7 +168,8 @@ def process_tenant(db: Session, tenant: Tenant, now: datetime) -> tuple[int, int
         for uid, escalated in recipients:
             pref = prefs.get(uid)
             channels = []
-            if pref is None or pref.email_enabled:
+            # Organización de demostración: nunca se envían correos reales, solo avisos internos
+            if not tenant.is_demo and (pref is None or pref.email_enabled):
                 channels.append(("email", email_at))
             if pref is None or pref.in_app_enabled:
                 channels.append(("in_app", now))
@@ -324,6 +325,11 @@ def deliver_tenant(
             item.payload = {**(item.payload or {}), "days_remaining": days, "status": o.status, "name": o.name}
             _log(db, item, "sent")
             counts["sent"] += 1
+            continue
+        if tenant.is_demo:
+            item.status = "skipped"
+            _log(db, item, "skipped", "Organización de demostración: no se envían correos")
+            counts["skipped"] += 1
             continue
 
         window_at = next_send_time(

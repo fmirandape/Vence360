@@ -60,6 +60,11 @@ def _get_membership(db: Session, tenant_id: uuid.UUID, membership_id: uuid.UUID)
 def invite(
     db: Session, tenant_id: uuid.UUID, inviter: User, data: InviteRequest, meta: RequestMeta
 ) -> tuple[MemberOut, list[OutgoingEmail]]:
+    tenant = db.get(Tenant, tenant_id)
+    if tenant is not None and tenant.is_demo:
+        raise ForbiddenError(
+            "La organización de demostración no envía invitaciones. Usa las cuentas de ejemplo.", code="demo_tenant"
+        )
     sub = current_subscription(db, tenant_id)
     seats = db.scalar(
         select(func.count())

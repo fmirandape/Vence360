@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_use_tls: bool = False
     email_from: str = "Vence360 <no-reply@vence360.local>"
+    # Buzón comercial que recibe aviso de cada solicitud de demo/contacto (vacío = no se avisa)
+    sales_email: str = ""
+    contact_rate_limit_per_hour: int = 5
 
     metrics_token: str = ""
     default_trial_days: int = 14

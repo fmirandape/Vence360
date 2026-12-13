@@ -120,3 +120,24 @@ Etapa 6: importación desde Excel con validación previa y pantalla de auditorí
 
 ### Próximos pasos
 Etapa 7: formulario de contacto y solicitud de demo en la landing, datos de demostración de Empresa Demo SAS y checklist de producción.
+
+## Etapa 7: landing de contacto, datos de demostración y checklist de producción (2026-12-13) ✔
+
+### Funcionalidades implementadas
+- Sección "Solicita una demostración" en la landing (el botón del inicio y el menú llevan a ella): demo o pregunta, nombre, empresa, correo, teléfono, sector, tamaño, mensaje y autorización de tratamiento de datos con enlace a la política. Guarda la solicitud con la versión de la política, envía un acuse al solicitante y, si `SALES_EMAIL` está definido, un aviso al buzón comercial. Campo trampa contra bots y límites por IP y por correo.
+- Bandeja "Solicitudes" para el superadministrador, con filtro por estado y cambio de estado auditado.
+- Comando `python -m app.cli.seed_demo [--reset]`: "Empresa Demo SAS" en el plan Profesional, 4 cuentas (administrador, gestor, consulta, auditor) en el dominio reservado `empresademo.example`, 3 sedes, 6 áreas, 50 obligaciones ficticias entre -18 y +400 días (3 vencidas, 4 críticas, 4 en alerta, 7 próximas, 32 vigentes el día de la carga), 8 renovaciones previas y 6 comentarios. Idempotente; la contraseña sale de `DEMO_PASSWORD` o se genera.
+- Organizaciones demo (ADR-016): sin correos (motor y despacho), sin invitaciones, sin correo de recuperación y con aviso "Entorno de demostración" en la app.
+- `docs/PRODUCTION_CHECKLIST.md` con lo resuelto y lo pendiente antes de producción.
+
+### Pruebas ejecutadas y resultados reales
+- `pytest`: 124 pasadas (13 nuevas: solicitud guardada con acuse y aviso comercial, solo acuse sin buzón comercial, validaciones y consentimiento, campo trampa, límite por IP, bandeja solo para superadministrador con cambio de estado auditado, la app no puede borrar solicitudes, carga demo idempotente con estados variados y roles, la demo nunca envía correos aunque haya uno pendiente, invitaciones y recuperación bloqueadas en la demo, aislamiento de la demo, `--reset` borra solo la demo, política de contraseña de la demo).
+- `ruff`, `tsc` y `next build` sin errores. Playwright: 20 pasadas (nuevas: formulario de demostración con y sin consentimiento, e ingreso a la organización demo con su aviso y 50 obligaciones, en escritorio y móvil).
+- Docker: migración 0006 aplicada; `seed_demo` creó la demo, una segunda ejecución no cambió nada y `--reset` la recreó. El motor y el despacho no generaron ningún correo para la demo (34 avisos internos, 0 correos en Mailpit para `empresademo.example`). Una solicitud enviada por Nginx produjo el acuse y el aviso a `ventas@vence360.local` en Mailpit.
+
+### Pendientes conocidos
+- Todo lo marcado ⬜ en `docs/PRODUCTION_CHECKLIST.md` (TLS, SMTP real, respaldos programados, revisión legal de términos y privacidad, monitoreo).
+- El primer superadministrador se crea con un `UPDATE` directo en la base; no hay pantalla para eso.
+
+### Próximos pasos
+Con esto queda completo el alcance de la Fase 1. Antes de la Fase 2 conviene recorrer la checklist de producción y validar el MVP con usuarios reales.

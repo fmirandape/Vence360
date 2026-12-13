@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0] - 2026-12-13
+
+### Añadido
+- Formulario de solicitud de demostración y contacto en la landing, con consentimiento, campo trampa contra bots y límite por IP y correo; acuse al solicitante y aviso opcional al buzón comercial.
+- Bandeja de solicitudes para el superadministrador, con cambio de estado auditado.
+- Comando `python -m app.cli.seed_demo` con "Empresa Demo SAS": 50 obligaciones ficticias, sedes, áreas, cuatro roles, renovaciones y comentarios.
+- Organizaciones de demostración (`is_demo`): sin correos ni invitaciones y con aviso visible en la app.
+- `docs/PRODUCTION_CHECKLIST.md`.
+
 ## [0.6.0] - 2026-12-13
 
 ### Añadido

@@ -206,3 +206,8 @@ CREATE POLICY tenant_isolation ON <t>
 ```
 
 `tenant_memberships` permite además ver las filas propias (`user_id = app.current_user_id`) para que el login pueda listar las organizaciones del usuario. `audit_logs` admite filas con `tenant_id` nulo para eventos de plataforma (por ejemplo, intento fallido con un correo inexistente). Las tablas globales (`users`, `plans`, `auth_tokens`, `tenants`) no llevan RLS y solo se acceden desde servicios controlados; `tenants` no expone listados a usuarios no superadmin.
+
+## Etapa 7: contacto y demo (migración 0006)
+
+- `tenants.is_demo` (boolean, por defecto `false`): organización con datos ficticios; no envía correos ni invitaciones (ADR-016).
+- `contact_requests`: solicitudes de demo o contacto desde la landing. Campos: `kind` (demo|contacto), `name`, `company`, `email`, `phone`, `sector`, `company_size`, `message`, `accept_privacy`, `privacy_version`, `status` (nuevo|contactado|descartado), `ip`, `user_agent`, `created_at`, `updated_at`. Sin `tenant_id` ni RLS (dato de plataforma, solo superadministrador); la aplicación no puede borrar filas.

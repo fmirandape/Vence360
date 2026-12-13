@@ -3,7 +3,7 @@
 import {
   Menu,
   X,
-  Bell, BarChart3, ShieldCheck, CalendarDays, CreditCard, FileText, HelpCircle, Home, ListChecks, LogOut, RefreshCcw, Settings, Users,
+  Bell, BarChart3, FlaskConical, Inbox, ShieldCheck, CalendarDays, CreditCard, FileText, HelpCircle, Home, ListChecks, LogOut, RefreshCcw, Settings, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -15,7 +15,16 @@ import { Logo } from "@/components/logo";
 import { api, clearSession } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const NAV = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: typeof Home;
+  ready: boolean;
+  perm?: string;
+  superadmin?: boolean;
+};
+
+const NAV: NavItem[] = [
   { href: "/app", label: "Inicio", icon: Home, ready: true },
   { href: "/app/obligaciones", label: "Obligaciones", icon: ListChecks, ready: true },
   { href: "/app/calendario", label: "Calendario", icon: CalendarDays, ready: true },
@@ -28,6 +37,7 @@ const NAV = [
   { href: "/app/configuracion", label: "Configuración", icon: Settings, ready: true },
   { href: "/app/suscripcion", label: "Suscripción", icon: CreditCard, ready: false },
   { href: "/app/ayuda", label: "Ayuda", icon: HelpCircle, ready: false },
+  { href: "/app/admin/solicitudes", label: "Solicitudes", icon: Inbox, ready: true, superadmin: true },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -35,10 +45,10 @@ function isActive(pathname: string, href: string) {
 }
 
 function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
-  const { can } = useSession();
+  const { can, me } = useSession();
   return (
         <nav className="flex-1 space-y-0.5 px-3 py-2" aria-label="Menú principal">
-          {NAV.filter((n) => !n.perm || can(n.perm)).map(({ href, label, icon: Icon, ready }) =>
+          {NAV.filter((n) => (!n.perm || can(n.perm)) && (!n.superadmin || me.is_superadmin)).map(({ href, label, icon: Icon, ready }) =>
             ready ? (
               <Link
                 key={href}
@@ -70,6 +80,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { me } = useSession();
   const tenantName = me.memberships[0]?.tenant_name;
+  const isDemo = Boolean(me.memberships[0]?.is_demo);
   const [menuOpen, setMenuOpen] = useState(false);
 
   async function logout() {
@@ -114,6 +125,15 @@ function Shell({ children }: { children: React.ReactNode }) {
         {menuOpen && (
           <div id="mobile-nav" className="border-b border-slate-200 bg-white pb-2 md:hidden dark:border-slate-800 dark:bg-navy-900">
             <NavLinks pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+          </div>
+        )}
+        {isDemo && (
+          <div role="note" className="flex items-start gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 md:px-8">
+            <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <p>
+              <strong>Entorno de demostración.</strong> Todos los datos son ficticios y desde aquí no se envían correos ni
+              invitaciones; los avisos solo aparecen dentro de la aplicación.
+            </p>
           </div>
         )}
         <main className="flex-1 px-4 py-8 md:px-8">{children}</main>

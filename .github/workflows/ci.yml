@@ -71,7 +71,11 @@ jobs:
         run: |
           cp .env.example .env
           sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
+          # Las pruebas E2E envían el formulario de contacto desde ambos proyectos (escritorio y móvil)
+          sed -i "s/^CONTACT_RATE_LIMIT_PER_HOUR=.*/CONTACT_RATE_LIMIT_PER_HOUR=100/" .env
           docker compose up -d --build --wait
+      - name: Cargar la organización de demostración (datos ficticios)
+        run: docker compose exec -T -e DEMO_PASSWORD=DemoCI2026e2e backend python -m app.cli.seed_demo --reset
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -79,6 +83,6 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          npx playwright test --trace off
+          E2E_DEMO_PASSWORD=DemoCI2026e2e npx playwright test --trace off
       - if: failure()
         run: docker compose logs --tail=200

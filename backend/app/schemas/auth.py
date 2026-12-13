@@ -140,6 +140,7 @@ class AcceptInviteRequest(BaseModel):
 class MembershipOut(BaseModel):
     tenant_id: uuid.UUID
     tenant_name: str
+    is_demo: bool = False
     role: str
     permissions: list[str]
 
