@@ -76,3 +76,9 @@ Formato: contexto, decisión, consecuencias. Estado: Aceptada salvo que se indiq
 
 * **Contexto:** cada recarga de página usa `/auth/refresh` y `/auth/me`. Con el límite estricto de autenticación, una oficina que comparte IP podía quedar sin sesión (lo detectaron las pruebas E2E en paralelo).
 * **Decisión:** en Nginx, `/auth/me`, `/auth/refresh` y `/auth/logout` usan el límite general de la API (30 r/s, ráfaga 80); el resto de `/auth/` (login, registro, recuperación, invitaciones) conserva el estricto (5 r/s, ráfaga 10). Nginx responde 429. En el backend, el refresh tiene su propio límite (120 por minuto e IP; el token es opaco de 256 bits) y el resto de autenticación sigue en 20. El frontend reintenta el refresh ante un 429 y solo cierra la sesión si el servidor rechaza el token.
+
+## ADR-015: Importación en dos pasos con vista previa persistida
+
+* **Decisión:** subir el archivo solo valida y guarda el resultado por fila en `import_jobs` (válida, con errores o posible duplicado); nada se crea hasta confirmar. La confirmación crea en una sola transacción las filas válidas (y los duplicados si se pide), revalida categorías, sedes, áreas, usuarios y códigos por si cambiaron, y respeta el límite del plan (si no caben todas, no importa ninguna y lo explica). La vista previa vence a las 24 horas.
+* **Reglas:** se usan las mismas validaciones del formulario (`ObligationCreate`). Categoría, sede y área deben existir (no se crean solas); responsables por correo de un usuario activo; fechas dd/mm/aaaa o celdas de fecha de Excel; valores en formato colombiano (1.500.000,50). Duplicado = mismo nombre y vencimiento que una obligación activa o que otra fila del archivo; un código interno repetido es error.
+* **Seguridad:** solo .xlsx y .csv, máximo 2 MB (Nginx 3 MB) y 1.000 filas; openpyxl en modo solo lectura con defusedxml; no se evalúan fórmulas. Permiso `data:import` (administrador y gestor). La importación queda en la auditoría.

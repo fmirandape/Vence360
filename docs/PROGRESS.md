@@ -101,3 +101,22 @@ Etapa 5: renovaciones (con la siguiente fecha según periodicidad), dashboard co
 
 ### Próximos pasos
 Etapa 6: importación desde Excel con validación previa y pantalla de auditoría.
+
+## Etapa 6: importación desde Excel y auditoría (2026-12-13) ✔
+
+### Funcionalidades implementadas
+- Plantilla Excel con listas desplegables de categorías, sedes, áreas, periodicidad y criticidad de la organización, fila de ejemplo e instrucciones.
+- Importación desde .xlsx o .csv (separador `;` o `,`) en dos pasos (ADR-015): vista previa con estado y errores en español por fila, detección de duplicados, importación parcial de las filas válidas, opción de incluir duplicados y control del límite del plan. Historial de importaciones.
+- Auditoría consultable para administradores y auditores: filtros por acción, usuario, rango de fechas y texto en los valores; nombre del usuario; detalle de valores antes y después; exportación CSV protegida contra fórmulas (queda auditada). Nuevo ítem "Auditoría" en el menú solo para quien tiene el permiso.
+
+### Pruebas ejecutadas y resultados reales
+- `pytest`: 111 pasadas (8 nuevas: plantilla, validación por fila con 8 casos de error, importación parcial, duplicados incluidos, CSV con `;`, límite del plan, controles de archivo (formato, tamaño, columnas, filas), permisos y aislamiento, filtros y exportación de auditoría, aislamiento de auditoría).
+- `ruff`, `tsc` y `next build` sin errores. Playwright: 16 pasadas (nueva: descargar plantilla, importar CSV con una fila errada, revisar y exportar la auditoría, en escritorio y móvil), en tres corridas.
+- Docker: migración 0005 aplicada; vista previa probada con la Empresa Demo (mostró correctamente el aviso del límite del plan Free).
+
+### Pendientes conocidos
+- Las vistas previas sin confirmar no se borran solas (quedan como "Sin confirmar"); limpieza programada después del MVP.
+- La exportación de auditoría tiene un tope de 10.000 filas por archivo.
+
+### Próximos pasos
+Etapa 7: formulario de contacto y solicitud de demo en la landing, datos de demostración de Empresa Demo SAS y checklist de producción.

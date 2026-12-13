@@ -17,3 +17,8 @@ class AuditOut(ORMModel):
     ip: str | None
     correlation_id: str | None
     created_at: datetime
+
+
+class AuditItem(AuditOut):
+    user_name: str | None = None
+    user_email: str | None = None

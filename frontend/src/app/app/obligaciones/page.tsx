@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Plus, Search } from "lucide-react";
+import { Download, Plus, Search, Upload } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -85,6 +85,11 @@ export default function ObligationsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-navy-900 dark:text-white">Obligaciones</h1>
         <div className="flex gap-2">
+          {can("data:import") && (
+            <Link href="/app/obligaciones/importar" className={buttonVariants({ variant: "outline" })}>
+              <Upload className="h-4 w-4" aria-hidden /> Importar
+            </Link>
+          )}
           {can("data:export") && (
             <Button variant="outline" onClick={() => downloadFile(`/obligations/export.csv?${params()}`, "obligaciones.csv").catch(() => setMsg({ kind: "error", text: "No pudimos exportar." }))}>
               <Download className="h-4 w-4" aria-hidden /> Exportar CSV
