@@ -18,7 +18,7 @@ from app.schemas.auth import RegisterRequest, TokenPair
 from app.security.passwords import hash_password, needs_rehash, verify_password
 from app.security.rbac import Role
 from app.security.tokens import create_access_token, hash_opaque_token, new_opaque_token
-from app.services import audit_service, email_templates
+from app.services import audit_service, catalog_service, email_templates
 from app.services.context import RequestMeta
 
 TERMS_VERSION = "2026-12"
@@ -142,6 +142,7 @@ def register(
             Consent(user_id=user_id, kind="privacy_policy", version=PRIVACY_VERSION, ip=meta.ip),
         ]
     )
+    catalog_service.seed_default_categories(db, tenant_id)
     verify_raw = _new_token(db, user, "email_verify", timedelta(hours=s.email_verify_hours), meta=meta)
     tokens = issue_tokens(db, user, meta)
     user.last_login_at = _now()

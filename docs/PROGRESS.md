@@ -34,3 +34,24 @@ Documentos: [PLAN_FASE1.md](PLAN_FASE1.md), [ARCHITECTURE.md](ARCHITECTURE.md), 
 
 ### Próximos pasos
 Etapa 3: catálogos (categorías, sedes, áreas) y obligaciones con historial, comentarios y exportación CSV.
+
+## Etapa 3: catálogos y obligaciones (2026-12-13) ✔
+
+### Funcionalidades implementadas
+- Categorías (17 predeterminadas por organización, más las propias), sedes y áreas, con activación y desactivación.
+- Obligaciones con todos los campos del prompt (código, categoría, subcategoría, sede, área, responsable y suplente, proveedor, fechas, periodicidad, criticidad, valor y moneda, consecuencias, observaciones, etiquetas y días de alerta propios).
+- Acciones: crear, editar, duplicar, archivar, cancelar con motivo, restaurar, eliminar (lógico, solo administrador), comentarios, historial de estados y operaciones masivas (archivar, asignar responsable o categoría).
+- Estado calculado al guardar con los umbrales de la organización y el "hoy" de su zona horaria (`services/expiry.py`). El recálculo diario llega en la etapa 4.
+- Filtros (texto, estado, categoría, sede, área, responsable, sin responsable, criticidad, rango de fechas, etiqueta), orden y paginación.
+- Exportación CSV con BOM UTF-8, separador `;` y celdas que inician con `= + - @` neutralizadas; queda auditada.
+- Límite de obligaciones activas por plan; archivar libera cupo.
+- Las referencias (categoría, sede, área, responsables) se validan contra la organización: las claves foráneas de PostgreSQL no aplican RLS.
+- Frontend: listado con filtros, selección masiva y exportación; formulario de creación y edición; detalle con acciones, historial y comentarios; gestión de catálogos en Configuración; resumen por estado en Inicio; menú móvil.
+
+### Pruebas ejecutadas y resultados reales
+- `pytest`: 55 pasadas (20 nuevas: estados y umbrales, zona horaria, bisiesto, CRUD, validaciones, código duplicado, límites del plan, filtros, comentarios, masivas, CSV, roles y aislamiento entre organizaciones en cada endpoint).
+- `ruff`, `tsc` y `next build` sin errores. Playwright: 10 pasadas (nueva: crear, buscar, comentar y archivar en escritorio y móvil).
+- La migración 0002 sembró las categorías de las organizaciones existentes en la base de Docker.
+
+### Próximos pasos
+Etapa 4: motor de vencimientos diario (Celery Beat), periodicidades y alertas por correo con idempotencia, reintentos y escalamiento.

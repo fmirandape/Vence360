@@ -129,3 +129,56 @@ export type Plan = {
   max_users: number;
   features: Record<string, unknown>;
 };
+
+/** Descarga un archivo autenticado (por ejemplo, la exportación CSV). */
+export async function downloadFile(path: string, fallbackName: string) {
+  if (!accessToken) await refreshSession();
+  const headers = new Headers();
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  const tenant = localStorage.getItem(TENANT_KEY);
+  if (tenant) headers.set("X-Tenant-ID", tenant);
+  const res = await fetch(`${API}${path}`, { headers });
+  if (!res.ok) throw new ApiError(res.status, "download_failed", "No pudimos generar el archivo.");
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export type Ref = { id: string; name: string };
+export type PersonRef = { id: string; full_name: string; email: string };
+export type CatalogItem = { id: string; name: string; is_active: boolean; icon?: string | null; city?: string | null };
+export type Page<T> = { items: T[]; total: number; page: number; page_size: number };
+
+export type Obligation = {
+  id: string;
+  code: string | null;
+  name: string;
+  description: string | null;
+  category: Ref;
+  subcategory: string | null;
+  location: Ref | null;
+  department: Ref | null;
+  owner: PersonRef | null;
+  backup_owner: PersonRef | null;
+  provider: string | null;
+  start_date: string | null;
+  due_date: string;
+  renewal_date: string | null;
+  periodicity: string;
+  custom_interval_days: number | null;
+  criticality: string;
+  lifecycle: "activa" | "archivada" | "cancelada";
+  status: "vigente" | "proximo" | "alerta" | "critico" | "vencido" | "inactivo";
+  days_remaining: number;
+  estimated_value: string | null;
+  currency: string;
+  consequences: string | null;
+  notes: string | null;
+  tags: string[];
+  created_at: string;
+  updated_at: string;
+};

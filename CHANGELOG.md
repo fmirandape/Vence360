@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0] - 2026-12-13
+
+### Añadido
+- Catálogos por organización: 17 categorías predeterminadas y propias, sedes y áreas.
+- Módulo de obligaciones: CRUD, duplicar, archivar, cancelar, restaurar, eliminación lógica, comentarios, historial de estados, operaciones masivas, filtros, paginación y exportación CSV protegida contra inyección de fórmulas.
+- Cálculo de estado (vigente, próximo, en alerta, crítico, vencido) con umbrales por organización y zona horaria.
+- Límite de obligaciones activas por plan.
+- Pantallas de obligaciones, gestión de catálogos, resumen por estado y menú móvil.
+
 ## [0.2.0] - 2026-12-13
 
 ### Añadido

@@ -1,11 +1,13 @@
 "use client";
 
 import { MailWarning } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { useSession } from "@/components/app/session";
 import { Alert } from "@/components/auth/auth-shell";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { StatusBadge, type Status } from "@/components/ui/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
 
@@ -21,9 +23,11 @@ export default function Home() {
   const { me, role } = useSession();
   const [sub, setSub] = useState<Subscription | null>(null);
   const [resent, setResent] = useState(false);
+  const [summary, setSummary] = useState<{ total: number; by_status: Record<string, number> } | null>(null);
 
   useEffect(() => {
     api<Subscription>("/tenants/current/subscription").then(setSub).catch(() => setSub(null));
+    api<{ total: number; by_status: Record<string, number> }>("/obligations/summary").then(setSummary).catch(() => null);
   }, []);
 
   async function resend() {
@@ -54,6 +58,30 @@ export default function Home() {
         </Alert>
       )}
 
+      {summary && (
+        <Card>
+          <CardHeader><CardTitle>Tus obligaciones activas: {summary.total}</CardTitle></CardHeader>
+          <CardContent>
+            {summary.total === 0 ? (
+              <p className="text-sm text-slate-600">
+                Aún no registras obligaciones.{" "}
+                <Link href="/app/obligaciones/nueva" className={buttonVariants({ size: "sm" }) + " ml-2"}>Registrar la primera</Link>
+              </p>
+            ) : (
+              <ul className="flex flex-wrap gap-3">
+                {(["vencido", "critico", "alerta", "proximo", "vigente"] as Status[]).map((s) => (
+                  <li key={s}>
+                    <Link href={`/app/obligaciones?status=${s}`} className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 hover:bg-slate-50 dark:border-slate-700">
+                      <StatusBadge status={s} /> <span className="text-lg font-semibold">{summary.by_status[s] ?? 0}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Tu plan</CardTitle></CardHeader>
@@ -76,7 +104,8 @@ export default function Home() {
               <li>Confirma tu correo.</li>
               <li>Revisa los umbrales de alerta en Configuración.</li>
               <li>Invita a tu equipo desde Usuarios.</li>
-              <li>Registra tus obligaciones (módulo disponible en la siguiente etapa del MVP).</li>
+              <li>Crea tus sedes y áreas en Configuración.</li>
+              <li>Registra tus obligaciones con su responsable.</li>
             </ol>
           </CardContent>
         </Card>
