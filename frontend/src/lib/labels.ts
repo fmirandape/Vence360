@@ -21,3 +21,12 @@ export function daysLabel(days: number): string {
   if (days === -1) return "Venció ayer";
   return `Venció hace ${-days} días`;
 }
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("es-CO", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Bogota",
+  }).format(new Date(iso));
+}

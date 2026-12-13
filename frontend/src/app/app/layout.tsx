@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { NotificationBell } from "@/components/app/notification-bell";
 import { SessionProvider, useSession } from "@/components/app/session";
 import { Logo } from "@/components/logo";
 import { api, clearSession } from "@/lib/api";
@@ -20,7 +21,7 @@ const NAV = [
   { href: "/app/calendario", label: "Calendario", icon: CalendarDays, ready: false },
   { href: "/app/renovaciones", label: "Renovaciones", icon: RefreshCcw, ready: false },
   { href: "/app/documentos", label: "Documentos", icon: FileText, ready: false },
-  { href: "/app/notificaciones", label: "Notificaciones", icon: Bell, ready: false },
+  { href: "/app/notificaciones", label: "Notificaciones", icon: Bell, ready: true },
   { href: "/app/reportes", label: "Reportes", icon: BarChart3, ready: false },
   { href: "/app/usuarios", label: "Usuarios", icon: Users, ready: true },
   { href: "/app/configuracion", label: "Configuración", icon: Settings, ready: true },
@@ -100,7 +101,8 @@ function Shell({ children }: { children: React.ReactNode }) {
             <Logo href="/app" />
           </div>
           <p className="hidden text-sm font-medium text-slate-700 md:block dark:text-slate-200">{tenantName}</p>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <NotificationBell />
             <span className="hidden text-sm text-slate-500 sm:inline">{me.full_name}</span>
             <button onClick={logout} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-navy-800">
               <LogOut className="h-4 w-4" aria-hidden /> Salir

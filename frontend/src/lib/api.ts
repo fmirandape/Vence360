@@ -182,3 +182,51 @@ export type Obligation = {
   created_at: string;
   updated_at: string;
 };
+
+export type InboxItem = {
+  id: string;
+  obligation_id: string;
+  obligation_name: string;
+  kind: "anticipada" | "vencimiento" | "vencida";
+  offset_days: number;
+  days_remaining: number | null;
+  due_date: string;
+  status: string | null;
+  escalated: boolean;
+  created_at: string;
+  read_at: string | null;
+};
+export type Inbox = { items: InboxItem[]; unread: number };
+export type NotificationPrefs = { email_enabled: boolean; in_app_enabled: boolean };
+export type Delivery = {
+  id: string;
+  obligation_id: string;
+  obligation_name: string;
+  recipient_name: string;
+  recipient_email: string;
+  channel: "email" | "in_app";
+  kind: string;
+  offset_days: number;
+  due_date: string;
+  escalated: boolean;
+  status: "pending" | "sent" | "failed" | "skipped";
+  attempts: number;
+  scheduled_for: string;
+  sent_at: string | null;
+  last_error: string | null;
+  created_at: string;
+};
+export type EngineStatus = {
+  last_run_at: string | null;
+  tenants: number | null;
+  status_changes: number | null;
+  queued: number | null;
+  errors: number | null;
+  pending_emails: number;
+  failed_emails: number;
+};
+
+/** Avisa a la campana que el número de no leídas cambió. */
+export function notifyUnreadChanged(unread: number) {
+  window.dispatchEvent(new CustomEvent("v360:unread", { detail: unread }));
+}
