@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0] - 2026-12-13
+
+### Añadido
+- Motor de vencimientos en Celery Beat (cada hora): recálculo de estados por zona horaria y avisos idempotentes por hitos (anticipados, día del vencimiento y vencidas).
+- Entrega de correos con horario permitido, reintentos exponenciales, escalamiento al suplente y registro de intentos.
+- Notificaciones dentro de la app: campana, bandeja, preferencias e historial de envíos para administradores.
+- Cálculo de periodicidades con fin de mes y años bisiestos.
+
 ## [0.3.0] - 2026-12-13
 
 ### Añadido

@@ -55,3 +55,28 @@ Etapa 3: catálogos (categorías, sedes, áreas) y obligaciones con historial, c
 
 ### Próximos pasos
 Etapa 4: motor de vencimientos diario (Celery Beat), periodicidades y alertas por correo con idempotencia, reintentos y escalamiento.
+
+## Etapa 4: motor de vencimientos y alertas (2026-12-13) ✔
+
+### Funcionalidades implementadas
+- Motor de vencimientos (`services/notification_engine.py`) en Celery Beat cada hora: recalcula el estado de cada obligación en la zona horaria de su organización y deja el cambio en el historial ("Motor diario").
+- Avisos anticipados, el día del vencimiento y recordatorios de vencidas, con idempotencia, escalamiento al suplente y destinatario de respaldo (administradores) cuando no hay responsable. Ver ADR-012.
+- Entrega cada minuto: correo dentro del horario permitido, reintentos exponenciales, estado fallido tras 5 intentos, avisos omitidos si la obligación cambió y registro de cada intento.
+- Correo con el formato del prompt (empresa, obligación, fecha, días restantes, responsable, estado y enlace).
+- Notificaciones dentro de la app: campana con contador de no leídas en el encabezado, bandeja, marcar como leída y marcar todas.
+- Preferencias por persona (correo y app) y, para administradores, historial de envíos con filtros, estado de la última ejecución del motor y botón "Revisar vencimientos ahora" (solo su organización, auditado).
+- Cálculo de periodicidades (`services/periodicity.py`) con fin de mes y bisiestos; se usa en las renovaciones de la etapa 5.
+- Migración 0003: `notification_queue`, `notification_logs` (solo inserción), `notification_preferences` con RLS FORCE y `system_settings`.
+
+### Pruebas ejecutadas y resultados reales
+- `pytest`: 93 pasadas (38 nuevas: periodicidades, hitos, horario de envío, idempotencia al repetir el motor, recálculo de estado, vencidas, escalamiento, correo diferido fuera de horario, reintentos hasta fallido, omisión por cambio, preferencias, aislamiento por API y por RLS, permisos de administrador).
+- `ruff`, `tsc` y `next build` sin errores. Playwright: 12 pasadas (nueva: revisar vencimientos, campana, bandeja y preferencias en escritorio y móvil).
+- Docker: el worker ejecutó `vence360.run_expiry_engine` (11 organizaciones, 8 avisos) y `vence360.dispatch_notifications` envió 4 correos que llegaron a Mailpit con el asunto esperado.
+
+### Pendientes conocidos
+- Plantillas de correo editables y reglas por categoría: fuera del MVP (ADR-012).
+- WhatsApp y SMS: Fase 2, solo con integraciones oficiales.
+- El proveedor SMTP real se configura por variables de entorno; en desarrollo se usa Mailpit.
+
+### Próximos pasos
+Etapa 5: renovaciones (con la siguiente fecha según periodicidad), dashboard con indicadores y calendario.

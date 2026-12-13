@@ -58,3 +58,11 @@ Formato: contexto, decisión, consecuencias. Estado: Aceptada salvo que se indiq
 ## ADR-011: Estado persistido y recalculado
 
 * **Decisión:** `obligations.status` se guarda para filtrar e indexar rápido. Se recalcula al crear o editar y, desde la etapa 4, cada día con Celery Beat en la zona horaria de cada organización. `lifecycle` (activa, archivada, cancelada) es independiente del estado de vencimiento; una obligación no activa queda como "inactivo".
+
+## ADR-012: Motor de vencimientos por hitos e idempotente
+
+* **Contexto:** el motor no puede duplicar avisos ni perderlos si un día no corre.
+* **Decisión:** el motor corre cada hora (Celery Beat, minuto 5) y no una vez al día. Por cada obligación activa calcula el *hito vigente*: el menor día de aviso ya alcanzado (90, 60, 30, 15, 7, 3, 1, 0 por defecto, o los propios de la obligación); si está vencida, un recordatorio cada `overdue_reminder_every_days` días (7 por defecto). Cada aviso tiene la clave única `obligación:vencimiento:hito:canal:destinatario` y se inserta con `ON CONFLICT DO NOTHING`, así que repetir el motor no duplica y un día perdido se recupera en la siguiente ejecución con el hito pendiente.
+* **Destinatarios:** el responsable si es miembro activo; si no hay, los administradores. Desde el umbral crítico se escala también al suplente (asunto con `[Escalamiento]`).
+* **Canales:** la notificación interna queda disponible al instante; el correo pasa por la cola, se envía dentro del horario de la organización (zona horaria propia) y se reintenta con espera exponencial (2, 4, 8, 16 minutos) hasta 5 intentos; luego queda como fallido. Cada intento queda en `notification_logs` (solo inserción). Si la obligación cambió antes del envío (renovada, archivada, eliminada o con nueva fecha), el aviso se omite.
+* **Consecuencias:** las reglas y plantillas configurables (`notification_rules`, `notification_templates` del modelo de datos) se simplifican en el MVP a los días de aviso por organización y obligación y a una plantilla fija en código. WhatsApp y SMS quedan para la Fase 2 con integraciones oficiales.
