@@ -2,7 +2,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import auth_rate_limit, get_current_user, request_meta
+from app.api.deps import auth_rate_limit, get_current_user, refresh_rate_limit, request_meta
 from app.core.db import get_db, set_user_context
 from app.integrations.email import OutgoingEmail, send_email
 from app.models import Tenant, TenantMembership, User
@@ -57,7 +57,7 @@ def login(data: LoginRequest, db: Session = Depends(get_db), meta: RequestMeta =
     return auth_service.login(db, data.email, data.password, meta)
 
 
-@router.post("/refresh", response_model=TokenPair, dependencies=[Depends(auth_rate_limit)])
+@router.post("/refresh", response_model=TokenPair, dependencies=[Depends(refresh_rate_limit)])
 def refresh(data: RefreshRequest, db: Session = Depends(get_db), meta: RequestMeta = Depends(request_meta)):
     return auth_service.refresh(db, data.refresh_token, meta)
 

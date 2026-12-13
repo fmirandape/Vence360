@@ -1,17 +1,18 @@
 "use client";
 
-import { Archive, Ban, Copy, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, Ban, Copy, Pencil, RefreshCcw, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { useSession } from "@/components/app/session";
 import { Alert } from "@/components/auth/auth-shell";
 import { ObligationForm } from "@/components/obligations/obligation-form";
+import { RenewPanel } from "@/components/obligations/renew-panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge, STATUS_STYLES } from "@/components/ui/status-badge";
-import { api, ApiError, type Obligation, type PersonRef } from "@/lib/api";
+import { api, ApiError, type Obligation, type PersonRef, type Renewal } from "@/lib/api";
 import { CRITICALITY, daysLabel, formatDate, LIFECYCLE, PERIODICITY } from "@/lib/labels";
 import { copFormatter } from "@/lib/utils";
 
@@ -29,18 +30,22 @@ export default function ObligationDetail() {
   const [history, setHistory] = useState<History[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
   const [editing, setEditing] = useState(false);
+  const search = useSearchParams();
+  const [renewing, setRenewing] = useState(search.get("renovar") === "1");
+  const [renewals, setRenewals] = useState<Renewal[]>([]);
   const [msg, setMsg] = useState<{ kind: "error" | "success"; text: string } | null>(null);
   const [notFound, setNotFound] = useState(false);
   const canWrite = can("obligations:write");
 
   const load = useCallback(async () => {
     try {
-      const [ob, h, c] = await Promise.all([
+      const [ob, h, c, r] = await Promise.all([
         api<Obligation>(`/obligations/${id}`),
         api<History[]>(`/obligations/${id}/history`),
         api<Comment[]>(`/obligations/${id}/comments`),
+        api<Renewal[]>(`/obligations/${id}/renewals`),
       ]);
-      setO(ob); setHistory(h); setComments(c);
+      setO(ob); setHistory(h); setComments(c); setRenewals(r);
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) setNotFound(true);
       else setMsg({ kind: "error", text: "No pudimos cargar la obligación." });
@@ -118,8 +123,9 @@ export default function ObligationDetail() {
               {o.code && <span>· {o.code}</span>}
             </div>
           </div>
-          {canWrite && (
+          {(canWrite || can("renewals:write")) && (
             <div className="flex flex-wrap gap-2">
+              {active && can("renewals:write") && <Button size="sm" onClick={() => { setRenewing(!renewing); setEditing(false); }}><RefreshCcw className="h-4 w-4" aria-hidden />Renovar</Button>}
               {active && <Button size="sm" variant="outline" onClick={() => setEditing(!editing)}><Pencil className="h-4 w-4" aria-hidden />{editing ? "Cerrar edición" : "Editar"}</Button>}
               <Button size="sm" variant="outline" onClick={() => action("duplicate")}><Copy className="h-4 w-4" aria-hidden />Duplicar</Button>
               {active && <Button size="sm" variant="outline" onClick={() => action("archive", "¿Archivar esta obligación? Dejará de generar alertas.")}><Archive className="h-4 w-4" aria-hidden />Archivar</Button>}
@@ -131,6 +137,19 @@ export default function ObligationDetail() {
         </div>
       </div>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
+
+      {renewing && active && can("renewals:write") && (
+        <Card>
+          <CardHeader><CardTitle>Registrar renovación</CardTitle></CardHeader>
+          <CardContent>
+            <RenewPanel
+              obligation={o}
+              onCancel={() => setRenewing(false)}
+              onDone={() => { setRenewing(false); setMsg({ kind: "success", text: "Renovación registrada. El estado y las alertas se recalcularon con la nueva fecha." }); load(); }}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       {editing ? (
         <Card><CardContent className="pt-6">
@@ -166,6 +185,35 @@ export default function ObligationDetail() {
           </Card>
         </div>
       )}
+
+      <Card>
+        <CardHeader><CardTitle>Renovaciones</CardTitle></CardHeader>
+        <CardContent>
+          {renewals.length === 0 ? (
+            <p className="text-sm text-slate-500">Aún no hay renovaciones registradas.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">Renovaciones de esta obligación</caption>
+                <thead className="text-xs uppercase text-slate-500">
+                  <tr><th className="py-2 pr-4">Renovada el</th><th className="py-2 pr-4">Vencimiento anterior → nuevo</th><th className="py-2 pr-4">Costo real</th><th className="py-2 pr-4">Referencia</th><th className="py-2">Registró</th></tr>
+                </thead>
+                <tbody>
+                  {renewals.map((r) => (
+                    <tr key={r.id} className="border-t border-slate-100 dark:border-slate-800">
+                      <td className="py-2 pr-4">{formatDate(r.renewed_on)}</td>
+                      <td className="py-2 pr-4">{formatDate(r.previous_due_date)} → <strong>{formatDate(r.new_due_date)}</strong></td>
+                      <td className="py-2 pr-4">{r.actual_cost ? (r.currency === "COP" ? copFormatter.format(Number(r.actual_cost)) : `${r.actual_cost} ${r.currency}`) : "—"}</td>
+                      <td className="py-2 pr-4">{r.reference ?? "—"}{r.notes && <p className="text-xs text-slate-500">{r.notes}</p>}</td>
+                      <td className="py-2">{r.renewed_by?.full_name ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>Comentarios</CardTitle></CardHeader>

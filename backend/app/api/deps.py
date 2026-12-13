@@ -32,6 +32,10 @@ def auth_rate_limit(request: Request, meta: RequestMeta = Depends(request_meta))
     check_rate_limit(f"auth:{request.url.path}:{meta.ip}", limit)
 
 
+def refresh_rate_limit(request: Request, meta: RequestMeta = Depends(request_meta)) -> None:
+    check_rate_limit(f"auth:{request.url.path}:{meta.ip}", get_settings().refresh_rate_limit_per_minute)
+
+
 def get_current_user(
     creds: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)
 ) -> User:

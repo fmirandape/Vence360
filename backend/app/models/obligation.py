@@ -151,3 +151,32 @@ class ObligationStatusHistory(UUIDPk, Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
     changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, server_default=func.now())
+
+
+class ObligationRenewal(UUIDPk, Base):
+    """Renovación: conserva el vencimiento anterior y registra el nuevo (solo inserción)."""
+
+    __tablename__ = "obligation_renewals"
+    __table_args__ = (
+        Index("ix_obl_renewals_obligation", "tenant_id", "obligation_id", "created_at"),
+        Index("ix_obl_renewals_tenant_date", "tenant_id", "renewed_on"),
+    )
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"))
+    obligation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("obligations.id", ondelete="CASCADE")
+    )
+    previous_due_date: Mapped[date] = mapped_column(Date)
+    new_due_date: Mapped[date] = mapped_column(Date)
+    renewed_on: Mapped[date] = mapped_column(Date)
+    actual_cost: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    currency: Mapped[str] = mapped_column(String(3), default="COP")
+    provider: Mapped[str | None] = mapped_column(String(160))
+    reference: Mapped[str | None] = mapped_column(String(120))  # número de póliza, factura o radicado
+    notes: Mapped[str | None] = mapped_column(Text)
+    renewed_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, server_default=func.now())
+
+    renewer: Mapped[User | None] = relationship(foreign_keys=[renewed_by], lazy="joined")

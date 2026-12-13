@@ -37,6 +37,7 @@ from app.security.rate_limit import memory_limiter  # noqa: E402
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLES = [
+    "obligation_renewals",
     "notification_logs",
     "notification_queue",
     "notification_preferences",

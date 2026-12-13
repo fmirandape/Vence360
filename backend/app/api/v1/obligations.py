@@ -18,8 +18,9 @@ from app.schemas.obligation import (
     ObligationSummary,
     ObligationUpdate,
 )
+from app.schemas.renewal import RenewalIn, RenewalOut, RenewalSuggestion
 from app.security.rbac import Perm
-from app.services import audit_service
+from app.services import audit_service, renewal_service
 from app.services import obligation_service as svc
 from app.services.context import RequestMeta
 
@@ -206,3 +207,27 @@ def add_comment(
     meta: RequestMeta = Depends(request_meta),
 ):
     return svc.add_comment(_ctx(tc, meta), obligation_id, data.body)
+
+
+@router.get("/{obligation_id}/renewals", response_model=list[RenewalOut])
+def list_renewals(obligation_id: uuid.UUID, tc: TenantContext = Depends(require(Perm.OBLIGATIONS_READ))):
+    return renewal_service.for_obligation(_ctx(tc), obligation_id)
+
+
+@router.get("/{obligation_id}/renewal-suggestion", response_model=RenewalSuggestion)
+def renewal_suggestion(obligation_id: uuid.UUID, tc: TenantContext = Depends(require(Perm.OBLIGATIONS_READ))):
+    """Siguiente vencimiento según la periodicidad (no aplica a obligaciones de única vez)."""
+    return renewal_service.suggestion(_ctx(tc), obligation_id)
+
+
+@router.post("/{obligation_id}/renew", response_model=ObligationOut)
+def renew(
+    obligation_id: uuid.UUID,
+    data: RenewalIn,
+    tc: TenantContext = Depends(require(Perm.RENEWALS_WRITE)),
+    meta: RequestMeta = Depends(request_meta),
+):
+    """Registra la renovación: conserva el vencimiento anterior y recalcula estado y alertas."""
+    ctx = _ctx(tc, meta)
+    renewal_service.renew(ctx, obligation_id, data)
+    return svc.to_out(svc.get(ctx, obligation_id), ctx.today)
